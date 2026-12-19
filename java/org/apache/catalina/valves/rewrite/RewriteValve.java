@@ -490,7 +490,14 @@ public class RewriteValve extends ValveBase {
                     request.getCoyoteRequest().requestURI().toChars();
                     // Decoded and normalized URI
                     // Rewriting may have denormalized the URL
+                    // Normalize expects decoded input, so decode first
+                    urlStringDecoded = UDecoder.URLDecode(urlStringDecoded, uriCharset);
                     urlStringDecoded = RequestUtil.normalize(urlStringDecoded);
+                    if (urlStringDecoded == null) {
+                        // Assume bad input caused the re-write to try and escape root
+                        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                        return;
+                    }
                     request.getCoyoteRequest().decodedURI().setString(null);
                     chunk = request.getCoyoteRequest().decodedURI().getCharChunk();
                     chunk.recycle();
